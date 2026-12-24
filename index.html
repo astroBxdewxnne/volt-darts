@@ -75,7 +75,9 @@ td,th{padding:9px 6px;border-bottom:1px solid #ddd}
 td:first-child{text-align:left;font-weight:500}
 th{background:var(--v)}
 .cam{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
-.cam video{flex:1;min-height:0;width:100%;object-fit:contain}
+.cam .view{flex:1;min-height:0;overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:contain}
+.cam input{width:100%;height:36px;accent-color:var(--v)}
 .cam p{text-align:center}
 </style></head><body><main id="app"></main>
 <script>
@@ -288,20 +290,29 @@ let stream,camBox;
 async function openCam(){
  closeCam();
  camBox=document.createElement('div');camBox.className='cam';
- camBox.innerHTML='<video autoplay playsinline muted></video><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="closeCam()">Schließen</button></div>';
+ camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="closeCam()">Schließen</button></div>';
  document.body.appendChild(camBox);
  const box=camBox,v=box.querySelector('video'),info=box.querySelector('p');
  try{
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
   if(box!==camBox){st.getTracks().forEach(t=>t.stop());return}
-  stream=st;v.srcObject=st;
+  stream=st;v.srcObject=st;setupZoom(st.getVideoTracks()[0]);
   v.onloadedmetadata=()=>info.textContent=`Kamera läuft: ${v.videoWidth} × ${v.videoHeight}`;
  }catch(e){info.textContent='Kamera nicht verfügbar ('+e.name+'). Seite über https öffnen und Kamera erlauben.'}
+}
+// echter Kamera-Zoom, sonst digital (Ausschnitt aus der Mitte)
+let digital=1;
+function setupZoom(track){
+ const r=camBox.querySelector('input'),t=camBox.querySelector('label b'),v=camBox.querySelector('video');
+ const z=track.getCapabilities?.().zoom;digital=1;
+ if(z){r.min=z.min;r.max=Math.min(z.max,8);r.step=z.step||0.1;r.value=track.getSettings().zoom||z.min}
+ const show=()=>t.textContent=(+r.value).toFixed(1).replace('.',',')+'×';show();
+ r.oninput=()=>{show();if(z)track.applyConstraints({advanced:[{zoom:+r.value}]});else{digital=+r.value;v.style.transform=`scale(${digital})`}};
 }
 function closeCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;camBox?.remove();camBox=null}
 function shot(){
  const v=camBox.querySelector('video');if(!v.videoWidth)return;
- const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,(c.width-c.width/digital)/2,(c.height-c.height/digital)/2,c.width/digital,c.height/digital,0,0,c.width,c.height);
  const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='dart-'+Date.now()+'.jpg';a.click();
 }
 menu();
