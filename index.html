@@ -79,6 +79,8 @@ th{background:var(--v)}
 .cam video{width:100%;height:100%;object-fit:contain}
 .cam input{width:100%;height:36px;accent-color:var(--v)}
 .cam p{text-align:center}
+.cam .cam{z-index:21}
+.cam canvas{display:block;margin:auto;max-width:100%;max-height:100%;touch-action:none}
 </style></head><body><main id="app"></main>
 <script>
 const app=document.getElementById('app');
@@ -290,7 +292,7 @@ let stream,camBox;
 async function openCam(){
  closeCam();
  camBox=document.createElement('div');camBox.className='cam';
- camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="closeCam()">Schließen</button></div>';
+ camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="align()">Ausrichten</button><button onclick="closeCam()">Schließen</button></div>';
  document.body.appendChild(camBox);
  const box=camBox,v=box.querySelector('video'),info=box.querySelector('p');
  try{
@@ -314,6 +316,66 @@ function shot(){
  const v=camBox.querySelector('video');if(!v.videoWidth)return;
  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,(c.width-c.width/digital)/2,(c.height-c.height/digital)/2,c.width/digital,c.height/digital,0,0,c.width,c.height);
  const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='dart-'+Date.now()+'.jpg';a.click();
+}
+// Phase 2: 4 Punkte am äußeren Double-Draht ergeben die Umrechnung Bild → Scheibe (mm)
+function solve(from,to){
+ const M=[];
+ from.forEach(([x,y],i)=>{const[u,v]=to[i];M.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])});
+ for(let c=0;c<8;c++){
+  let m=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[m][c]))m=r;
+  [M[c],M[m]]=[M[m],M[c]];
+  for(let r=0;r<8;r++)if(r!=c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}
+ }
+ return M.map((r,i)=>r[8]/r[i]);
+}
+const map=(h,[x,y])=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+const REF=[9,99,189,279].map(a=>[170*Math.sin(a*Math.PI/180),-170*Math.cos(a*Math.PI/180)]);
+const STEPS=['zwischen 20 und 1 (oben)','zwischen 6 und 10 (rechts)','zwischen 3 und 19 (unten)','zwischen 11 und 14 (links)'];
+function fieldAt([x,y]){
+ const d=Math.hypot(x,y);
+ if(d<=6.35)return{n:25,m:2};if(d<=15.9)return{n:25,m:1};if(d>170)return{n:0,m:1};
+ return{n:ORDER[(Math.round(Math.atan2(x,-y)/(Math.PI/10))+20)%20],m:d>=99&&d<=107?3:d>=162?2:1};
+}
+function align(){
+ const v=camBox.querySelector('video');if(!v.videoWidth)return;
+ const W=v.videoWidth,H=v.videoHeight,img=document.createElement('canvas');img.width=W;img.height=H;
+ img.getContext('2d').drawImage(v,(W-W/digital)/2,(H-H/digital)/2,W/digital,H/digital,0,0,W,H);
+ const el=document.createElement('div');el.className='cam';
+ el.innerHTML='<p></p><div class="view"><canvas></canvas></div><div class="row"><button>Neu setzen</button><button>Zurück zur Kamera</button></div>';
+ camBox.appendChild(el);
+ const c=el.querySelector('canvas'),g=c.getContext('2d'),info=el.querySelector('p'),[redo,back]=el.querySelectorAll('button');
+ c.width=W;c.height=H;
+ let pts=[],toBoard,toImg,mark,finger;
+ function paint(){
+  g.drawImage(img,0,0);
+  g.lineWidth=W/400;g.strokeStyle='#00e5ff';g.fillStyle='#00e5ff';
+  const line=list=>{g.beginPath();list.forEach((q,i)=>{const[x,y]=map(toImg,q);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()};
+  const at=(r,a)=>[r*Math.sin(a),-r*Math.cos(a)];
+  if(toImg){
+   for(const r of[170,162,107,99,15.9,6.35])line(Array.from({length:73},(_,i)=>at(r,i*Math.PI/36)));
+   for(let i=0;i<20;i++){const a=(9+18*i)*Math.PI/180;line([at(15.9,a),at(170,a)])}
+  }else pts.forEach(([x,y])=>{g.beginPath();g.arc(x,y,W/120,0,7);g.fill()});
+  if(mark){const[x,y]=mark;g.strokeStyle='#ff0';g.beginPath();g.arc(x,y,W/60,0,7);g.stroke()}
+  if(finger){ // Lupe
+   const[x,y]=finger,S=W*.4,ox=x<W/2?W-S:0;
+   g.drawImage(c,x-S/8,y-S/8,S/4,S/4,ox,0,S,S);
+   g.strokeStyle='#ff0';g.strokeRect(ox,0,S,S);
+   g.beginPath();g.moveTo(ox+S/2-20,S/2);g.lineTo(ox+S/2+20,S/2);g.moveTo(ox+S/2,S/2-20);g.lineTo(ox+S/2,S/2+20);g.stroke();
+  }
+ }
+ const ask=()=>info.textContent=`Punkt ${pts.length+1}/4: äußerster Double-Draht, ${STEPS[pts.length]}`;
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);finger=pos(e);paint()};
+ c.onpointermove=e=>{if(finger){finger=pos(e);paint()}};
+ c.onpointerup=e=>{
+  if(!finger)return;const q=pos(e);finger=null;
+  if(pts.length<4){pts.push(q);if(pts.length==4){toBoard=solve(pts,REF);toImg=solve(REF,pts);info.textContent='Passen die blauen Linien? Dann tippe auf Felder zum Testen.'}else ask()}
+  else{mark=q;const f=fieldAt(map(toBoard,q));info.textContent='Erkannt: '+label(f)+(f.n?' = '+f.n*f.m:'')}
+  paint();
+ };
+ redo.onclick=()=>{pts=[];toBoard=toImg=mark=null;ask();paint()};
+ back.onclick=()=>el.remove();
+ ask();paint();
 }
 menu();
 </script></body></html>
