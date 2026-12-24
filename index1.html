@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volt Darts</title>
+<meta name="claude:search" content="Eine Darts-App fürs Handy für 501 und 301. Man spielt allein, lokal mit Freunden oder gegen Bots mit zehn Stärkestufen und eigenen Charakteren. Weiß mit Neon-Gelbgrün.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,800&family=Manrope:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--v:#cde314;--ink:#0d0d0d;--bg:#fff;--soft:#f3f4ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:500 15px Manrope,system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:18px 16px}
+h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;font-style:italic;font-weight:800;line-height:1}
+h1{font-size:56px;border-bottom:8px solid var(--v);padding-bottom:8px}
+h2{font-size:28px;margin:22px 0 10px}
+button{font:800 15px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:2px solid transparent;border-radius:10px;padding:12px 6px;cursor:pointer}
+button.on{background:var(--v);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink)}
+button:disabled{opacity:.35}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.go{width:100%;margin-top:22px;background:var(--ink);color:var(--v);font-size:18px;padding:16px}
+.bots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bots button{padding:4px 0}
+svg{display:block;width:100%}
+.hero{display:flex;gap:14px;align-items:center;margin-top:10px}
+.hero svg{width:150px;flex:none}
+.p{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--soft);margin-bottom:8px}
+.p.on{background:var(--v)}
+.p svg{width:46px}
+.p b{flex:1}.p small{display:block;font-weight:500}
+.big{font-size:48px}
+.darts{margin:10px 0}.darts div{border:2px dashed #bbb;border-radius:8px;text-align:center;padding:8px;font-weight:800}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+.msg{min-height:22px;font-weight:800;text-align:center;margin-top:8px}
+h1{font-size:60px;background:#0d0d0d;color:var(--v);border:0;border-radius:18px;padding:16px 18px 14px;clip-path:polygon(0 0,100% 0,100% 72%,94% 100%,0 100%)}
+.stage{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;border-radius:24px;padding:10px 10px 18px;color:#fff;background:radial-gradient(circle at 50% 32%,#4b5400,#0d0d0d 68%);overflow:hidden}
+.stage>div,.stage>em{grid-column:1/-1}
+.stage>.bot{width:100%;max-height:270px;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.stage .big{color:var(--v)}
+.stage em{margin-top:10px;color:#cfd3bd}
+.nav{background:#ffffff1c;color:#fff;font-size:30px;padding:8px 0}
+.power{display:flex;gap:4px;margin-top:12px}
+.power i{flex:1;height:10px;transform:skewX(-20deg);background:#ffffff26}
+.power i.on{background:var(--v);box-shadow:0 0 10px #cde31499}
+.bots{margin-top:8px}.bots button{overflow:hidden}
+.p svg{width:56px;height:56px;flex:none}
+.bob{animation:bob 2.2s ease-in-out infinite}
+.head{animation:tilt 3.4s ease-in-out infinite;transform-origin:100px 118px}
+.eye{animation:blink 4s infinite;transform-origin:100px 79px}
+.arm{animation:aim 2.2s ease-in-out infinite}
+.arm.throw{animation:throw .6s ease-out}
+.spin{animation:spin 14s linear infinite;transform-origin:100px 110px}
+.flame{animation:flame .5s ease-in-out infinite alternate;transform-origin:100px 205px}
+.prop{animation:prop .4s linear infinite;transform-origin:100px 14px}
+.halo{animation:bob 1.4s ease-in-out infinite}
+.glow{animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.35}}
+.still *{animation:none!important}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes tilt{50%{transform:rotate(3deg)}}
+@keyframes blink{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+@keyframes aim{50%{transform:rotate(-7deg)}}
+@keyframes throw{30%{transform:rotate(-45deg)}60%{transform:rotate(28deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flame{to{transform:scale(1.05,1.1)}}
+@keyframes prop{50%{transform:scaleX(.15)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.keys small,.darts small{display:block;font-size:11px;font-weight:500}
+.co{margin-top:10px;text-align:center;font-weight:800}
+.co div{display:flex;justify-content:space-between;padding:6px 12px;border-radius:8px;background:var(--soft);margin-bottom:4px}
+.co .best{background:#0d0d0d;color:var(--v);font-size:18px}
+.table{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-weight:800;text-align:center}
+td,th{padding:9px 6px;border-bottom:1px solid #ddd}
+td:first-child{text-align:left;font-weight:500}
+th{background:var(--v)}
+.cam{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.cam .view{flex:1;min-height:0;overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:contain}
+.cam input{width:100%;height:36px;accent-color:var(--v)}
+.cam p{text-align:center}
+</style></head><body><main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const NAMES=Array.from({length:10},(_,i)=>'Volt '+(i+1));
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+let cfg={mode:'bot',humans:2,level:3,start:501,dout:true,legs:3},G,timer;
+
+// Ein Bot "Volt": jedes Level behält alles und bekommt ein Upgrade dazu
+let uid=0;
+function avatar(l,mini){
+ const id='g'+(++uid),K='#0d0d0d',V='#cde314',k=.7+.03*l,hy=205-125*k;
+ const [a,b]=l<2?['#d9d3c4','#8f8571']:l<7?['#ffffff','#b9c0c4']:l<10?['#6a7078','#15171a']:['#3a3a3a','#000000'];
+ const trim=l==10?'#ffc933':V,g=`url(#${id})`;
+ const P=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+ const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${K}" stroke-width="4"/>`;
+ const limb=(d,t,c=g)=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="${t+7}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${l<7?b:'#4a5058'}" stroke-width="${t}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const t=8+l*1.1,w=48+l*4,L=100-w/2,R=100+w/2;
+ let s=`<svg class="bot ${mini?'still':''}" viewBox="${mini?`44 ${hy-56} 112 112`:'-20 -20 240 245'}" role="img" aria-label="Volt Level ${l}"><defs><radialGradient id="${id}" cx=".35" cy=".25" r=".9"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>`;
+ if(!mini){
+  if(l>=9)s+=`<g class="spin">${Array.from({length:12},(_,i)=>`<path d="M95 110 100 -5 105 110Z" fill="${trim}" opacity=".4" transform="rotate(${i*30} 100 110)"/>`).join('')}</g>`;
+  if(l==10)s+=`<g class="flame">${P('M25 205Q0 140 38 100Q34 135 52 140Q40 70 100 0Q160 70 148 140Q166 135 162 100Q200 140 175 205Z','#ffc933','opacity=".75"')}</g>`;
+  s+=`<ellipse cx="100" cy="208" rx="${w*.75}" ry="8" fill="#000" opacity=".35"/>`;
+ }
+ s+=`<g transform="translate(100 205) scale(${k}) translate(-100 -205)"><g class="bob">`;
+ if(l>=8)s+=[-1,1].map(d=>`<g transform="translate(100 0) scale(${d} 1)">${P('M30 128 100 68 92 104 106 108 82 132 94 142 34 160Z',g)}${P('M44 130 90 90M44 144 80 126','none',`style="stroke:${trim}"`)}</g>`).join('');
+ s+=limb(`M${100-w/4} 165V198h-12`,t)+limb(`M${100+w/4} 165V198h12`,t);
+ s+=limb(`M${L+6} 134Q${L-20} 148 ${L-8} 170`,t)+C(L-8,170,t*.7,l>=3?trim:g);
+ s+=P(`M${L} 130Q100 112 ${R} 130L${R-10} 172Q100 188 ${L+10} 172Z`,g);
+ if(l>=3)s+=P(`M${L+9} 164Q100 178 ${R-9} 164`,'none',`style="stroke:${trim};stroke-width:6"`);
+ if(l>=4)s+=C(100,147,13,'#111')+`<g class="${l>=7?'glow':''}">${C(100,147,7,trim)}</g>`;
+ else s+=C(92,150,3,'#777')+C(108,150,3,'#777');
+ if(l==1)s+=P('M108 156h18v14h-18Z','#c98a4b')+P('M112 156v14M120 156v14','none');
+ if(l>=5)s+=[L+2,R-2].map((x,i)=>P(`M${x-20} 142Q${x-18} 112 ${x} 114Q${x+18} 112 ${x+20} 142Q${x} 132 ${x-20} 142Z`,g)+(l>=7?P(`M${x+(i?4:-4)} 118 ${x+(i?26:-26)} 100 ${x+(i?16:-16)} 128Z`,trim):'')).join('');
+ s+='<g class="head">'+P(l==1?'M100 46Q96 30 110 28Q122 28 118 18':'M100 46V22','none');
+ s+=C(l==1?118:100,18,6,l>=4?trim:'#c0563f');
+ if(l>=6)s+=[52,148].map(x=>C(x,82,15,g)+C(x,82,6,trim)).join('');
+ s+=P('M56 72Q56 44 100 44T144 72V96Q144 118 100 118T56 96Z',g);
+ s+=P('M66 68Q100 58 134 68V92Q100 104 66 92Z','#101418');
+ s+='<g class="eye" fill="'+trim+'">'+(l==1?'<circle cx="84" cy="82" r="9"/><circle cx="117" cy="78" r="4"/>':l<4?'<circle cx="84" cy="80" r="8"/><circle cx="116" cy="80" r="8"/>':l<7?'<rect x="74" y="74" width="20" height="11" rx="5"/><rect x="106" y="74" width="20" height="11" rx="5"/>':'<path d="M72 70 96 80 92 87 76 82ZM128 70 104 80 108 87 124 82Z"/>')+'</g>';
+ s+=`<path d="${l==1?'M86 97l7-4 7 4 7-4 7 4':l<5?'M90 94q10 7 20 0':l<8?'M90 95h20':'M88 97q14 4 26-6'}" fill="none" stroke="${trim}" stroke-width="3" stroke-linecap="round"/>`;
+ if(l==1)s+=P('M62 52 74 60M74 52 62 60','none');
+ if(l>=7)s+=P('M92 46 100 26 108 46L100 62Z',trim);
+ if(l==10)s+=P('M66 46 60 4 82 24 100-6 118 24 140 4 134 46Q100 34 66 46Z','#ffc933')+C(100,30,6,'#d61f3c');
+ s+='</g>';
+ if(l>=9)s+=`<g class="halo"><ellipse cx="100" cy="${l==10?122:14}" rx="${l==10?w:44}" ry="${l==10?16:10}" fill="none" stroke="${trim}" stroke-width="4" opacity=".8"/></g>`;
+ const x=R+18,y=114,n=l>=9?16:8;
+ s+=`<g class="arm" style="transform-origin:${R-6}px 134px">`+limb(`M${R-6} 134Q${R+22} 148 ${x} ${y}`,t)
+  +P(`M${x-30} ${y+4}L${x+18} ${y-22}l10-5`,'none')+P(`M${x-30} ${y+4}l-3-${n+6} ${n+8} ${n-2}ZM${x-30} ${y+4}l${n+9} 8 1-${n+7}Z`,l<2?'#c0563f':trim)+C(x,y,t*.75,l>=3?trim:g)+'</g>';
+ return s+'</g></g></svg>';
+}
+
+const seg=(k,opts)=>`<div class="row">${opts.map(([v,t])=>`<button class="${cfg[k]===v?'on':''}" onclick="set('${k}',${typeof v=='string'?`'${v}'`:v})">${t}</button>`).join('')}</div>`;
+function set(k,v){cfg[k]=v;menu()}
+function menu(){
+ clearTimeout(timer);
+ let h='<h1>VOLT DARTS</h1><h2>Wer spielt?</h2>'+seg('mode',[['solo','Allein'],['friends','Freunde'],['bot','Gegen Bot']]);
+ if(cfg.mode=='friends')h+='<h2>Spieler</h2>'+seg('humans',[[2,2],[3,3],[4,4]]);
+ if(cfg.mode=='bot')h+=`<h2>Gegner</h2><div class="stage"><button class="nav" aria-label="Schwächer" onclick="set('level',(cfg.level+8)%10+1)">‹</button>${avatar(cfg.level)}<button class="nav" aria-label="Stärker" onclick="set('level',cfg.level%10+1)">›</button>
+ <div class="big">${NAMES[cfg.level-1]}</div><div>Level ${cfg.level} · Schnitt ca. ${[10,13,19,25,31,41,53,67,82,94][cfg.level-1]}</div><div class="power">${NAMES.map((n,i)=>`<i class="${i<cfg.level?'on':''}"></i>`).join('')}</div><em>${["Frisch aus der Kiste", "+ neue Lackierung", "+ Farbakzente", "+ Energiekern", "+ Schulterpanzer", "+ Ohrmodule", "+ Kampfrüstung", "+ Flügel", "+ Aura und Heiligenschein", "Endstufe: Gold, Krone, Flammen"][cfg.level-1]}</em></div>
+ <div class="bots">${NAMES.map((n,i)=>`<button aria-label="${n}" class="${cfg.level==i+1?'on':''}" onclick="set('level',${i+1})">${avatar(i+1,true)}${i+1}</button>`).join('')}</div>`;
+ h+='<h2>Legs</h2>'+seg('legs',[[1,'1 Leg'],[3,'Best of 3'],[5,'Best of 5']]);
+ h+='<h2>Spiel</h2>'+seg('start',[[301,'301'],[501,'501']])+'<div style="height:8px"></div>'+seg('dout',[[true,'Double Out'],[false,'Single Out']])+'<button class="go" onclick="start()">Spiel starten</button>';
+ app.innerHTML=h+career();
+}
+function start(){
+ const n=cfg.mode=='friends'?cfg.humans:1;
+ const P=Array.from({length:n},(_,i)=>({name:n>1?'Spieler '+(i+1):'Du'}));
+ if(cfg.mode=='bot')P.push({name:NAMES[cfg.level-1],bot:cfg.level});
+ P.forEach(p=>Object.assign(p,{rest:cfg.start,thrown:0,points:0,legs:0,legDarts:0,s100:0,s140:0,s180:0,hi:0,best:0,tries:0,outs:0}));
+ G={P,i:0,leg:1,starter:0,mult:1,turn:[],done:false,msg:''};next(false);
+}
+const need=()=>Math.ceil(cfg.legs/2);
+// Aufnahme erst bei "Weiter" werten, damit "Zurück" die Statistik nicht verfälscht
+function commit(){
+ const p=G.P[G.i];let r=G.before;
+ for(const d of G.turn){if(cfg.dout&&(r==50||(r<=40&&r%2==0)))p.tries++;r-=d.n*d.m}
+ const sum=G.before-p.rest;
+ if(sum==180)p.s180++;else if(sum>=140)p.s140++;else if(sum>=100)p.s100++;
+ p.legDarts+=G.turn.length;
+ if(G.done){p.legs++;p.outs++;p.hi=Math.max(p.hi,G.before);p.best=p.best?Math.min(p.best,p.legDarts):p.legDarts}
+}
+function proceed(){
+ commit();
+ if(!G.done)return next(true);
+ if(G.P[G.i].legs==need())return result();
+ G.leg++;G.done=false;G.starter=(G.starter+1)%G.P.length;G.i=G.starter;
+ G.P.forEach(p=>{p.rest=cfg.start;p.legDarts=0});next(false);
+}
+const avg=(pts,n)=>n?(pts/n*3).toFixed(1).replace('.',','):'–';
+const KEY='volt-stats';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function store(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function result(){
+ clearTimeout(timer);
+ const win=G.P[G.i],all=load();
+ for(const p of G.P.filter(p=>!p.bot)){
+  const a=all[p.name]||{m:0,w:0,n:0,pts:0,s180:0,hi:0,best:0};
+  a.m++;if(p==win&&G.P.length>1)a.w++;a.n+=p.thrown;a.pts+=p.points;a.s180+=p.s180;a.hi=Math.max(a.hi,p.hi);
+  if(p.best)a.best=a.best?Math.min(a.best,p.best):p.best;
+  all[p.name]=a;
+ }
+ store(all);
+ const rows=[['Legs',p=>p.legs],['Schnitt',p=>avg(p.points,p.thrown)],['Checkout-Quote',p=>cfg.dout&&p.tries?Math.round(p.outs/p.tries*100)+' %':'–'],['Höchstes Finish',p=>p.hi||'–'],['Bestes Leg (Darts)',p=>p.best||'–'],['100+',p=>p.s100],['140+',p=>p.s140],['180er',p=>p.s180]];
+ app.innerHTML=`<h1>${win.name} gewinnt!</h1><div class="table"><table><tr><th></th>${G.P.map(p=>`<th>${p.name}</th>`).join('')}</tr>${rows.map(([t,f])=>`<tr><td>${t}</td>${G.P.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`).join('')}</table></div><button class="go" onclick="start()">Revanche</button><button class="go" onclick="menu()">Menü</button>`;
+}
+function career(){
+ const e=Object.entries(load());
+ if(!e.length)return'';
+ return'<h2>Deine Bilanz</h2>'+e.map(([n,a])=>`<div class="p"><b>${n}<small>${a.m} Matches · ${a.w} Siege · Schnitt ${avg(a.pts,a.n)}<br>180er: ${a.s180} · Finish: ${a.hi||'–'} · Bestes Leg: ${a.best||'–'}</small></b></div>`).join('')+'<button onclick="wipe(this)">Bilanz löschen</button>';
+}
+function wipe(b){if(b.dataset.sure){store({});menu()}else{b.dataset.sure=1;b.textContent='Wirklich löschen? Nochmal tippen'}}
+function next(advance){
+ if(advance)G.i=(G.i+1)%G.P.length;
+ const p=G.P[G.i];Object.assign(G,{turn:[],before:p.rest,over:false,mult:1,msg:''});
+ draw();if(p.bot)timer=setTimeout(botThrow,800);
+}
+function hit(n,m){
+ if(G.over||G.done)return;
+ const p=G.P[G.i],v=n*m,r=p.rest-v;
+ G.turn.push({n,m});p.thrown++;G.mult=1;
+ const bust=r<0||(cfg.dout&&(r==1||(r==0&&m!=2)));
+ if(bust){p.points-=G.before-p.rest;p.rest=G.before;G.over=true;G.msg='Überworfen!'}
+ else{p.rest=r;p.points+=v;
+  if(r==0){G.done=G.over=true;G.msg=p.name+(cfg.legs>1?' gewinnt das Leg!':' gewinnt!')}
+  else if(G.turn.length==3)G.over=true;}
+ draw();
+}
+function undo(){
+ if(!G.turn.length)return;
+ const p=G.P[G.i];G.turn.pop();p.thrown--;
+ p.points-=G.before-p.rest;
+ const sum=G.turn.reduce((a,d)=>a+d.n*d.m,0);
+ p.rest=G.before-sum;p.points+=sum;G.over=G.done=false;G.msg='';draw();
+}
+function target(r){
+ if(cfg.dout){
+  if(r==50)return[25,2];
+  if(r<=40)return r%2?[1,1]:[r/2,2];
+  if(r<=52)return[r-32,1];
+  if(r<=60)return[r-40,1];
+  if(r<=70)return[10,3];
+ }else{
+  if(r<=20)return[r,1];
+  if(r==50)return[25,2];
+  if(r<=60&&r%3==0)return[r/3,3];
+ }
+ return[20,3];
+}
+// Bot zielt und streut: je höher das Level, desto kleiner die Streuung (mm)
+function botThrow(){
+ const p=G.P[G.i],[n,m]=target(p.rest),sd=80*Math.pow(6.6/80,(p.bot-1)/9);
+ let rad=n==25?0:m==3?103:m==2?166:135, a=n==25?0:ORDER.indexOf(n)*Math.PI/10;
+ const g=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())*sd;
+ const x=rad*Math.sin(a)+g(), y=rad*Math.cos(a)+g(), d=Math.hypot(x,y);
+ let h;
+ if(d<=6.35)h=[25,2];else if(d<=15.9)h=[25,1];else if(d>170)h=[0,1];
+ else{const s=ORDER[(Math.round(Math.atan2(x,y)/(Math.PI/10))+20)%20];h=[s,d>=99&&d<=107?3:d>=162?2:1]}
+ hit(...h);
+ document.querySelector('.p.on .arm')?.classList.add('throw');
+ if(!G.over)timer=setTimeout(botThrow,800);
+}
+// Checkouts: ab 130 die gängige Profi-Route, darunter nach Vorliebe für sichere Felder berechnet
+const PRO={170:'T20 T20 Bull',167:'T20 T19 Bull',164:'T20 T18 Bull',161:'T20 T17 Bull'};
+'T20 T18 D8,T20 T13 D16,T20 T16 D12,T20 T19 D8,T20 T14 D16,T20 T17 D12,T20 T20 D8,T20 T19 D10,T20 T18 D12,T19 T14 D20,T20 T16 D16,T20 T19 D12,T20 T14 D20,T20 T17 D16,T20 T20 D12,T20 T15 D20,T20 T18 D16,T20 T17 D18,T20 T16 D20,T20 T19 D16,T20 T18 D18,T20 T17 D20,T20 T20 D16,T20 T19 D18,T20 T18 D20,T20 T19 D19,T20 T20 D18,T20 T19 D20,T20 T20 D19'.split(',').forEach((v,i)=>PRO[130+i]=v);
+PRO[160]='T20 T20 D20';
+'T15 D8,T10 D16,T13 D12,T16 D8,T11 D16,T10 D18,T17 D8,T20 D4,T19 D6,T18 D8,T13 D16,T16 D12,T19 D8,T14 D16,T17 D12,T20 D8,T19 D10,T18 D12,T19 D11,T20 D10,T19 D12,T14 D20,T17 D16,T20 D12,T15 D20,T18 D16,T17 D18,T16 D20,T19 D16,T18 D18,T17 D20,T20 D16,T19 D18,T18 D20,T19 D19,T20 D18,T19 D20,T20 D19,T19 10 D16,T20 D20,T17 10 D20,T20 10 D16,T19 6 D20,T18 10 D20,T20 13 D16,T20 10 D18,T19 10 D20,T20 16 D16,T20 17 D16,T20 10 D20,T19 14 D20,T20 12 D20,T20 13 D20,T20 14 D20,T20 15 D20,T20 16 D20,T20 17 D20,T20 18 D20,T19 T10 D16,T20 20 D20,T20 T11 D14,T18 T18 D7,T19 T16 D9,T20 T16 D8,25 T20 D20,T19 T19 D6,T20 T17 D8,T18 T14 D16,T19 T16 D12'.split(',').forEach((v,i)=>PRO[61+i]=v);
+const FIELDS=[];for(let n=20;n>0;n--)for(let m=1;m<4;m++)FIELDS.push({n,m,v:n*m,c:[0,0,30,10][m]+(20-n)});
+FIELDS.push({n:25,m:1,v:25,c:12},{n:25,m:2,v:50,c:40});
+const DPREF=[20,16,18,12,10,8,4,2,14,6,19,25,17,15,13,11,9,7,5,3,1];
+function checkouts(r,darts){
+ if(r>(cfg.dout?170:180))return[];
+ const ends=FIELDS.filter(f=>!cfg.dout||f.m==2), found=[];
+ for(const e of ends){
+  const end=cfg.dout?DPREF.indexOf(e.n):e.c, rest=r-e.v;
+  if(rest==0)found.push({d:[e],c:end});
+  else if(rest>0&&darts>1)for(const a of FIELDS){
+   if(a.v==rest)found.push({d:[a,e],c:100+a.c+end});
+   else if(a.v<rest&&darts>2){const b=FIELDS.filter(f=>f.v==rest-a.v).sort((x,y)=>x.c-y.c)[0];
+    if(b&&a.v>=b.v)found.push({d:[a,b,e],c:200+a.c+b.c+end})}
+  }
+ }
+ found.sort((x,y)=>x.c-y.c);
+ const out=found.map(f=>f.d.map(label).join(' '));
+ if(cfg.dout&&PRO[r]&&PRO[r].split(' ').length<=darts)out.unshift(PRO[r]);
+ return[...new Set(out)].slice(0,3);
+}
+function checkoutBox(p){
+ if(G.over||p.rest>(cfg.dout?170:180))return'';
+ const left=3-G.turn.length, c=checkouts(p.rest,left);
+ if(!c.length)return`<div class="co">Kein Checkout mit ${left} Dart${left>1?'s':''}</div>`;
+ return`<div class="co">${c.map((x,i)=>`<div class="${i?'':'best'}"><small>${i?'Alternative':'★ Bester Checkout'}</small>${x}</div>`).join('')}</div>`;
+}
+const label=d=>!d.n?'Daneben':d.n==25?(d.m==2?'Bull':'25'):['','','D','T'][d.m]+d.n;
+function draw(){
+ const p=G.P[G.i],off=p.bot||G.over?'disabled':'';
+ const key=(n,t,m)=>`<button ${off} onclick="hit(${n},${m??'G.mult'})">${t}</button>`;
+ let h='<div class="row"><button onclick="menu()">Menü</button><button onclick="openCam()">Kamera-Test</button></div><h2>'+cfg.start+(cfg.dout?' Double Out':' Single Out')+(cfg.legs>1?' · Leg '+G.leg:'')+'</h2>';
+ h+=G.P.map((q,i)=>`<div class="p ${i==G.i?'on':''}">${q.bot?avatar(q.bot,i!=G.i):''}<b>${q.name}<small>${cfg.legs>1?'Legs '+q.legs+'/'+need()+' · ':''}Schnitt ${q.thrown?(q.points/q.thrown*3).toFixed(1).replace('.',','):'0'}</small></b><span class="big">${q.rest}</span></div>`).join('');
+ h+=checkoutBox(p);
+ h+=`<div class="row darts">${[0,1,2].map(i=>`<div>${G.turn[i]?label(G.turn[i])+(G.turn[i].m>1&&G.turn[i].n?`<small>= ${G.turn[i].n*G.turn[i].m}</small>`:''):'–'}</div>`).join('')}</div>`;
+ h+=`<div class="row">${[[1,'Single'],[2,'Double'],[3,'Triple']].map(([m,t])=>`<button ${off} class="${G.mult==m?'on':''}" onclick="G.mult=${m};draw()">${t}</button>`).join('')}</div>`;
+ h+=`<div class="keys">${Array.from({length:20},(_,i)=>key(i+1,(i+1)+(G.mult>1?`<small>= ${(i+1)*G.mult}</small>`:''))).join('')}${key(25,'25',1)}${key(25,'Bull<small>= 50</small>',2)}${key(0,'Daneben',1)}<button ${p.bot?'disabled':''} onclick="undo()" style="grid-column:span 2">Zurück</button></div><div class="msg" aria-live="polite">${G.msg}</div>`;
+ if(G.done)h+=`<button class="go" onclick="proceed()">${p.legs+1==need()?'Zur Statistik':'Nächstes Leg'}</button>`;
+ else if(G.over)h+='<button class="go" onclick="proceed()">Weiter</button>';
+ app.innerHTML=h;
+}
+// Kamera Phase 1: Bild anzeigen und Testfotos speichern
+let stream,camBox;
+async function openCam(){
+ closeCam();
+ camBox=document.createElement('div');camBox.className='cam';
+ camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="closeCam()">Schließen</button></div>';
+ document.body.appendChild(camBox);
+ const box=camBox,v=box.querySelector('video'),info=box.querySelector('p');
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+  if(box!==camBox){st.getTracks().forEach(t=>t.stop());return}
+  stream=st;v.srcObject=st;setupZoom(st.getVideoTracks()[0]);
+  v.onloadedmetadata=()=>info.textContent=`Kamera läuft: ${v.videoWidth} × ${v.videoHeight}`;
+ }catch(e){info.textContent='Kamera nicht verfügbar ('+e.name+'). Seite über https öffnen und Kamera erlauben.'}
+}
+// echter Kamera-Zoom, sonst digital (Ausschnitt aus der Mitte)
+let digital=1;
+function setupZoom(track){
+ const r=camBox.querySelector('input'),t=camBox.querySelector('label b'),v=camBox.querySelector('video');
+ const z=track.getCapabilities?.().zoom;digital=1;
+ if(z){r.min=z.min;r.max=Math.min(z.max,8);r.step=z.step||0.1;r.value=track.getSettings().zoom||z.min}
+ const show=()=>t.textContent=(+r.value).toFixed(1).replace('.',',')+'×';show();
+ r.oninput=()=>{show();if(z)track.applyConstraints({advanced:[{zoom:+r.value}]});else{digital=+r.value;v.style.transform=`scale(${digital})`}};
+}
+function closeCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;camBox?.remove();camBox=null}
+function shot(){
+ const v=camBox.querySelector('video');if(!v.videoWidth)return;
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,(c.width-c.width/digital)/2,(c.height-c.height/digital)/2,c.width/digital,c.height/digital,0,0,c.width,c.height);
+ const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='dart-'+Date.now()+'.jpg';a.click();
+}
+menu();
+</script></body></html>
