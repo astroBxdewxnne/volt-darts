@@ -292,17 +292,23 @@ function draw(){
 }
 // Kamera Phase 1: Bild anzeigen und Testfotos speichern
 let stream,camBox;
-async function openCam(){
+async function nextLens(){
+ const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='videoinput'&&!/front|vorder/i.test(d.label));
+ const cur=stream?.getVideoTracks()[0].getSettings().deviceId;
+ if(list.length<2){camBox.querySelector('p').textContent='Chrome gibt nur eine Rückkamera frei.';return}
+ openCam(list[(list.findIndex(d=>d.deviceId==cur)+1)%list.length].deviceId);
+}
+async function openCam(id){
  closeCam();
  camBox=document.createElement('div');camBox.className='cam';
- camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="shot()">Foto speichern</button><button onclick="align()">Scheibe suchen</button><button onclick="closeCam()">Schließen</button></div>';
+ camBox.innerHTML='<div class="view"><video autoplay playsinline muted></video></div><label>Zoom <b>1,0×</b><input type="range" min="1" max="4" step="0.1" value="1"></label><p>Kamera startet …</p><div class="row"><button onclick="nextLens()">Linse</button><button onclick="shot()">Foto speichern</button><button onclick="align()">Scheibe suchen</button><button onclick="closeCam()">Schließen</button></div>';
  document.body.appendChild(camBox);
  const box=camBox,v=box.querySelector('video'),info=box.querySelector('p');
  try{
-  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const st=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{exact:id}}:{facingMode:'environment'}),width:{ideal:2560},height:{ideal:1440}},audio:false});
   if(box!==camBox){st.getTracks().forEach(t=>t.stop());return}
   stream=st;v.srcObject=st;setupZoom(st.getVideoTracks()[0]);
-  v.onloadedmetadata=()=>info.textContent=`Kamera läuft: ${v.videoWidth} × ${v.videoHeight}`;
+  v.onloadedmetadata=()=>info.textContent=`${st.getVideoTracks()[0].label}: ${v.videoWidth} × ${v.videoHeight}`;
  }catch(e){info.textContent='Kamera nicht verfügbar ('+e.name+'). Seite über https öffnen und Kamera erlauben.'}
 }
 // echter Kamera-Zoom, sonst digital (Ausschnitt aus der Mitte)
@@ -409,9 +415,24 @@ function changed(a,b,W,H){
   for(let k=0;k<9&&d>45;k++){const o=[0,-1,1,-3,3,-4,4,-2,2][k],ox=((o+4)%3)-1,oy=Math.floor((o+4)/3)-1;d=Math.min(d,diff(4*i,4*((y+sy+oy)*W+x+sx+ox)))}
   if(d>45){m[i]=1;n++}
  }
- return{m,n};
+ return{m,n,sx,sy};
 }
 // größter zusammenhängender Fleck (kleine Lücken erlaubt), Spitze = schmales Ende
+// die dünne Spitze ist kontrastarm: entlang der Pfeilachse mit feinerer Schwelle weitersuchen
+function extendTip(now,ref,d,tip,W,H){
+ const[ux,uy]=tip.dir;let last=0;
+ for(let t=1;t<=45&&t-last<=5;t++){
+  let hit=0;
+  for(let o=-2;o<=2;o++){
+   const x=Math.round(tip[0]+ux*t-uy*o),y=Math.round(tip[1]+uy*t+ux*o),X=x+d.sx,Y=y+d.sy;
+   if(x<0||y<0||x>=W||y>=H||X<0||Y<0||X>=W||Y>=H)continue;
+   const i=4*(y*W+x),j=4*(Y*W+X);
+   if(Math.max(Math.abs(now[i]-ref[j]),Math.abs(now[i+1]-ref[j+1]),Math.abs(now[i+2]-ref[j+2]))>24)hit++;
+  }
+  if(hit>=2)last=t;
+ }
+ return[tip[0]+ux*last,tip[1]+uy*last];
+}
 function boardArea(tb,W,H){
  const m=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(Math.hypot(...map(tb,[x,y]))<205)m[y*W+x]=1;return m;
 }
@@ -432,7 +453,8 @@ function findTip(m,W,H){
  const lo=P[0].t,len=P[P.length-1].t-lo;
  const wide=l=>{const s=l.map(p=>p.s).sort((p,q)=>p-q);return s[s.length*.95|0]-s[s.length*.05|0]};
  const end=wide(P.filter(p=>p.t<lo+len*.25))<wide(P.filter(p=>p.t>lo+len*.75))?P.slice(0,6):P.slice(-6);
- return[end.reduce((s,p)=>s+p.x,0)/end.length,end.reduce((s,p)=>s+p.y,0)/end.length];
+ const tip=[end.reduce((s,p)=>s+p.x,0)/end.length,end.reduce((s,p)=>s+p.y,0)/end.length];
+ const dir=end[0].t<0?-1:1;tip.dir=[ux*dir,uy*dir];return tip;
 }
 let watch=null;
 function grab(){
@@ -449,19 +471,19 @@ function startDetect(c,toBoard){
  const first=grab();Object.assign(watch,{empty:first,ref:first,last:first});
  watch.timer=setInterval(()=>{
   const{width:W,height:H}=watch.c,now=grab(),move=changed(now,watch.last,W,H).n;watch.last=now;
-  if(move>W*H*.002){watch.calm=0;note.textContent='Bewegung';return}
-  if(++watch.calm!=3)return;
-  note.textContent='bereit';
+  if(move>W*H*.006){watch.calm=0;note.textContent='Bewegung';return}
+  if(++watch.calm<3)return;
+  if(watch.calm==3)note.textContent=G.over&&watch.seen?'Pfeile ziehen':'bereit';
   const toEmpty=changed(now,watch.empty,W,H).n,p=G.P[G.i];
-  if(toEmpty<150){watch.ref=now;if(G.over&&!G.done&&watch.seen){watch.seen=false;proceed()}return}
-  const d=changed(now,watch.ref,W,H);
+  if(toEmpty<150||!findTip(changed(now,watch.empty,W,H).m,W,H)){watch.ref=watch.empty=now;if(G.over&&!G.done&&watch.seen){watch.seen=false;proceed()}return}
+  const d=changed(now,watch.ref,W,H),old=watch.ref;
   if(d.n<80)return;
   const removed=toEmpty<changed(watch.ref,watch.empty,W,H).n;
   if(d.n>W*H*.08){note.textContent='Bild verschoben?';return}
   watch.ref=now;
   if(removed||p.bot||G.over||G.done)return;
   const tip=findTip(d.m,W,H);
-  if(tip){const f=fieldAt(map(watch.toBoard,tip));watch.seen=true;hit(f.n,f.m);note.textContent=label(f)}
+  if(tip){const f=fieldAt(map(watch.toBoard,extendTip(now,old,d,tip,W,H)));watch.seen=true;hit(f.n,f.m);note.textContent=label(f)}
  },300);
 }
 function align(){
