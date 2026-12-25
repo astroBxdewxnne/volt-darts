@@ -84,6 +84,11 @@ th{background:var(--v)}
 .cam.mini{inset:auto 6px auto auto;top:calc(56px + env(safe-area-inset-top,0px));width:84px;height:160px;padding:4px;gap:2px;border:2px solid var(--v);border-radius:10px}
 .cam.mini label,.cam.mini .row{display:none}
 .cam.mini p{font-size:11px}
+.drow{display:none;grid-template-columns:1fr 1fr;gap:8px}
+.cam.mini.big{inset:0;width:auto;height:auto;border:0;border-radius:0;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.cam.mini.big .drow{display:grid}
+.cam.mini.big p{font-size:16px}
+.cam [hidden]{display:none}
 </style></head><body><main id="app"></main>
 <script>
 const app=document.getElementById('app');
@@ -465,10 +470,20 @@ function grab(){
 function startDetect(c,toBoard){
  camBox.querySelector('.cam')?.remove();camBox.classList.add('mini');
  const note=camBox.querySelector('p');note.textContent='bereit';
- camBox.onclick=closeCam;
+ const box=camBox,hitView=document.createElement('canvas'),bar=document.createElement('div');
+ hitView.hidden=true;box.querySelector('.view').appendChild(hitView);
+ bar.className='drow';bar.innerHTML='<button>Verkleinern</button><button>Letzter Treffer</button><button>Bild speichern</button><button>Kamera aus</button>';
+ box.appendChild(bar);
+ const[small,last,save,off]=bar.children,video=box.querySelector('video');
+ const live=on=>{video.hidden=!on;hitView.hidden=on;last.textContent=on?'Letzter Treffer':'Live-Bild'};
+ box.onclick=()=>box.classList.add('big');
+ small.onclick=e=>{e.stopPropagation();live(true);box.classList.remove('big')};
+ last.onclick=()=>{if(hitView.width>300)live(video.hidden)};
+ save.onclick=()=>{if(hitView.width>300){const a=document.createElement('a');a.href=hitView.toDataURL('image/jpeg',.95);a.download='treffer-'+Date.now()+'.jpg';a.click()}else note.textContent='Noch kein Treffer'};
+ off.onclick=closeCam;
  area=boardArea(toBoard,c.width,c.height);
  watch={c,toBoard,calm:0,seen:false};
- const first=grab();Object.assign(watch,{empty:first,ref:first,last:first});
+ const first=grab();Object.assign(watch,{base:first,empty:first,ref:first,last:first});
  watch.timer=setInterval(()=>{
   const{width:W,height:H}=watch.c,now=grab(),move=changed(now,watch.last,W,H).n;watch.last=now;
   if(move>W*H*.006){watch.calm=0;note.textContent='Bewegung';return}
@@ -483,7 +498,14 @@ function startDetect(c,toBoard){
   watch.ref=now;
   if(removed||p.bot||G.over||G.done)return;
   const tip=findTip(d.m,W,H);
-  if(tip){const f=fieldAt(map(watch.toBoard,extendTip(now,old,d,tip,W,H)));watch.seen=true;hit(f.n,f.m);note.textContent=label(f)}
+  if(tip){
+   const t=extendTip(now,old,d,tip,W,H),o=changed(now,watch.base,W,H); // Verschiebung seit dem Ausrichten
+   const f=fieldAt(map(watch.toBoard,[t[0]+o.sx,t[1]+o.sy]));
+   hitView.width=2*W;hitView.height=H;const g=hitView.getContext('2d'); // links vorher, rechts nachher
+   g.putImageData(new ImageData(old,W,H),0,0);g.putImageData(new ImageData(now,W,H),W,0);
+   g.strokeStyle='#00e5ff';g.lineWidth=2;g.beginPath();g.arc(W+t[0],t[1],9,0,7);g.stroke();
+   g.fillStyle='#00e5ff';g.font='32px sans-serif';g.fillText(label(f),W+20,45);
+   watch.seen=true;hit(f.n,f.m);note.textContent=label(f)}
  },300);
 }
 function align(){
